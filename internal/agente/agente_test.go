@@ -32,7 +32,7 @@ type servidorFalso struct {
 	status   []map[string]any
 	// config: corpo de GET /printer-agent/config; configs: quantas buscas.
 	config string
-	// nv: corpo de GET /v1/agent/nv (vazio = 404); nvPedidos: querystrings recebidas e auth.
+	// nv: corpo de GET /api/entregas/printer-agent/nv (vazio = 404); nvPedidos: querystrings recebidas e auth.
 	nv        string
 	nvPedidos []string
 	configs   int
@@ -114,7 +114,7 @@ func novoServidor(t *testing.T) *servidorFalso {
 		s.mu.Unlock()
 		w.WriteHeader(204)
 	})
-	mux.HandleFunc("GET /v1/agent/nv", func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("GET /api/entregas/printer-agent/nv", func(w http.ResponseWriter, r *http.Request) {
 		s.mu.Lock()
 		defer s.mu.Unlock()
 		s.nvPedidos = append(s.nvPedidos, r.URL.RawQuery+"|"+r.Header.Get("Authorization"))

@@ -344,7 +344,7 @@ func (c *Client) Config(ctx context.Context) (ConfigAgente, error) {
 	return out, decode(res, &out)
 }
 
-// NvConteudo é a resposta de GET /v1/agent/nv?largura=384|576: os bytes que o
+// NvConteudo é a resposta de GET /api/entregas/printer-agent/nv?largura=384|576: os bytes que o
 // teste "Acelerar impressão" grava (FS q) e imprime (FS p). Hash = primeiros 16
 // caracteres do sha256 hex de `gravar`.
 type NvConteudo struct {
@@ -354,7 +354,7 @@ type NvConteudo struct {
 }
 
 // NvPath: rota do conteúdo NV. Só o teste do botão chama (nunca o fluxo de pedido).
-const NvPath = "/v1/agent/nv"
+const NvPath = "/api/entregas/printer-agent/nv"
 
 // Nv baixa o conteúdo da imagem na memória pra largura em pontos (384 ou 576).
 func (c *Client) Nv(ctx context.Context, pontos int) (NvConteudo, error) {

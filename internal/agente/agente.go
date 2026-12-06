@@ -90,7 +90,7 @@ type Opcoes struct {
 	// Largura: largura do papel (48/58/80) que o driver informa; 0 = não sabe.
 	Largura func(ctx context.Context, nome string) int
 	// ConteudoNV: o que o teste "Acelerar impressão" grava na memória da impressora
-	// (bytes do servidor, GET /v1/agent/nv). nil = baixa do servidor e, sem rota, usa o teste mínimo (ConteudoNVTeste).
+	// (bytes do servidor, GET /api/entregas/printer-agent/nv). nil = baixa do servidor e, sem rota, usa o teste mínimo (ConteudoNVTeste).
 	ConteudoNV func(ctx context.Context, pontos int) ConteudoNV
 	// SaudeCada: de quanto em quanto tempo relê as impressoras dos setores.
 	SaudeCada  time.Duration

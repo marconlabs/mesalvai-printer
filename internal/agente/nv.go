@@ -83,7 +83,7 @@ type nvPendente struct {
 	Largura    int
 }
 
-// conteudoNV pega os bytes do teste: o servidor (GET /v1/agent/nv, só na hora
+// conteudoNV pega os bytes do teste: o servidor (GET /api/entregas/printer-agent/nv, só na hora
 // do botão) ou, se a rota não existe/falha, o teste mínimo em Go. O hash que
 // vale é o do servidor.
 func (a *Agente) conteudoNV(ctx context.Context, pontos int) ConteudoNV {
