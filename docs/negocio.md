@@ -31,8 +31,8 @@ Contrato com a API: `mesalvai-entregas-api/docs/arquitetura/mesalvai-printer.md`
 1. Setor com impressora aqui → ela.
 2. Sem vínculo:
    - `cozinha` → impressora da frente, sem cabeçalho (igual à v1);
-   - qualquer outro setor → impressora da frente **com o NOME DO SETOR grande
-     no topo** (pra quem pega o papel saber de onde é);
+   - qualquer outro setor → impressora da frente **com o NOME DA ÁREA em faixa
+     preta grande no topo** (pra quem pega o papel saber de onde é);
    - papel que o servidor já desviou (`reserva: true`) já vem com o nome: não
      põe de novo.
 3. Sem impressora da frente escolhida → o papel espera na fila e o programa
@@ -43,6 +43,13 @@ Contrato com a API: `mesalvai-entregas-api/docs/arquitetura/mesalvai-printer.md`
 - A principal falhou (sem papel, desligada, fora da rede) e o setor tem
   reserva → o papel sai na reserva com: NOME DO SETOR grande, "SAIU NA
   RESERVA", o motivo curto e uma linha de traços; depois o papel inteiro.
+  **Desenho único (06/12/2026):** o cabeçalho de Área e o papel de teste local
+  (`PapelDeTesteLocal`, botão "Teste" sem servidor: TESTE em faixa preta, Área em
+  caixa, largura/colunas, data, régua e fecho) têm o mesmo desenho do papel do
+  pedido da API (`modelos.ts`: faixa preta GS B, caixa `+---+`, filete). 80 mm = 48
+  colunas; 48/58 mm ou largura desconhecida = 32. O teste de aceleração
+  (`ConteudoNVTeste`) imprime o mesmo cabeçalho TESTE depois dos quadros. Mexeu
+  num, mexa no outro.
 - Ack: `{status:'impresso', via:'reserva', printer:<reserva>, error:<erro da
   principal>}` → o painel mostra o alerta.
 - Balão na bandeja **uma vez por queda** (volta a avisar só depois que a

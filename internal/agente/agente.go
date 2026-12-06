@@ -552,7 +552,7 @@ func (a *Agente) drenar(ctx context.Context) {
 		}
 		papel := dados
 		if cabecalho != "" {
-			papel = append(CabecalhoSetor(cabecalho), dados...)
+			papel = append(CabecalhoSetor(cabecalho, a.larguraDe(principal)), dados...)
 		}
 		errP, jaCaiu := foraNaPassada[principal]
 		if !jaCaiu {
@@ -565,7 +565,7 @@ func (a *Agente) drenar(ctx context.Context) {
 		}
 		if reserva != "" && reserva != principal {
 			setor := nomeDoSetor(c, it)
-			papelR := append(CabecalhoReserva(setor, errP.Error()), dados...)
+			papelR := append(CabecalhoReserva(setor, errP.Error(), a.larguraDe(reserva)), dados...)
 			errR := a.tentar(ctx, reserva, papelR, it.Copies)
 			if errR == nil {
 				foraNaPassada[principal] = errP
@@ -923,14 +923,14 @@ func (a *Agente) Escolher(ctx context.Context, frente, cozinha string) error {
 }
 
 // TestePapel manda um papel de teste local (sem servidor) pra impressora
-// onde o setor imprime de verdade, com o nome do setor grande.
+// onde a Área imprime de verdade, no mesmo desenho do papel de teste da API (TESTE, Área, largura, data).
 func (a *Agente) TestePapel(ctx context.Context, setor string) error {
 	c := a.cfg.Get()
 	nome, _, _ := destino(c, fila.Item{Target: setor})
 	if nome == "" {
 		return impressora.ErrSemImpressora
 	}
-	if err := a.op.Imprimir(ctx, nome, PapelDeTesteLocal(c.NomeDoSetor(setor))); err != nil {
+	if err := a.op.Imprimir(ctx, nome, PapelDeTesteLocal(c.NomeDoSetor(setor), a.larguraDe(nome), time.Now())); err != nil {
 		a.marcarFalha(nome, err)
 		return err
 	}

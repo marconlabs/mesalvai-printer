@@ -18,7 +18,7 @@ Release (local, num Mac, sem Actions): `scripts/release.sh vX.Y.Z` → `.exe`, `
 - Nomes dos arquivos de release não mudam: o painel baixa `mesalvai-printer-windows-amd64.exe` e `mesalvai-printer-mac.dmg` de `releases/latest`.
 - Nunca pedir senha no programa: vínculo é código de 6 letras; o computador ganha chave própria que a loja revoga.
 - Compatibilidade v1 ↔ v2: `config.json` antigo (`frente`/`cozinha`) abre na v2 e os campos antigos continuam gravados em espelho. Fila em disco da v1 continua saindo.
-- Impressora fora só segura os papéis dela; as outras seguem. Reserva sai com NOME DO SETOR grande + "SAIU NA RESERVA".
+- Impressora fora só segura os papéis dela; as outras seguem. Reserva sai com NOME DA ÁREA em faixa preta grande + caixa "SAIU NA RESERVA". Cabeçalho e papel de teste local seguem o desenho do `papelPedido` da API (`papel.go`; faixa preta, caixa, 32/48 colunas).
 - Procurar impressoras só quando o usuário toca (porta 9100, /24 privado, teto 20 s); nunca imprime na busca.
 - Publicar versão nova só depois da API com setores no ar.
 - Contrato com a API: `mesalvai-entregas-api/docs/arquitetura/mesalvai-printer.md`. Sem segredo no repo.

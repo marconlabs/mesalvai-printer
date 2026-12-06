@@ -95,7 +95,7 @@ func TestRoteamentoPorSetorEFallbackComCabecalho(t *testing.T) {
 	if len(frente) != 2 {
 		t.Fatalf("frente: %q", frente)
 	}
-	if !strings.Contains(frente[0], "CHAPA\n") || !strings.Contains(frente[0], "PEDIDO 1") || strings.Contains(frente[0], "RESERVA") {
+	if !strings.Contains(frente[0], "     CHAPA      \n") || !strings.Contains(frente[0], "PEDIDO 1") || strings.Contains(frente[0], "RESERVA") {
 		t.Fatalf("chapa na frente sem cabeçalho: %q", frente[0])
 	}
 	if frente[1] != "EPSON:PEDIDO 1" {
@@ -143,12 +143,12 @@ func TestReservaPorSetor(t *testing.T) {
 		t.Fatalf("reserva: %q", saidas)
 	}
 	for _, s := range saidas {
-		if !strings.Contains(s, "COZINHA\n") || !strings.Contains(s, "SAIU NA RESERVA\n") || !strings.Contains(s, "sem papel") || !strings.Contains(s, "------\n") || !strings.HasSuffix(s, "PEDIDO 1") {
+		if !strings.Contains(s, "    COZINHA     \n") || !strings.Contains(s, "|       SAIU NA RESERVA        |\n") || !strings.Contains(s, "sem papel") || !strings.Contains(s, "------\n") || !strings.HasSuffix(s, "PEDIDO 1") {
 			t.Fatalf("cabeçalho da reserva: %q", s)
 		}
 	}
-	// Cabeçalho ESC/POS: ESC @, centraliza, GS ! 0x11.
-	if !strings.HasPrefix(saidas[0], "EPSON:\x1ba\x01\x1d!\x11COZINHA") {
+	// Cabeçalho ESC/POS: centraliza, negrito, GS ! 0x11 e faixa preta (GS B 1).
+	if !strings.HasPrefix(saidas[0], "EPSON:\x1ba\x01\x1bE\x01\x1d!\x11\x1dB\x01    COZINHA") {
 		t.Fatalf("bytes do cabeçalho: %q", saidas[0])
 	}
 	ack := srv.ack("j1")
@@ -273,7 +273,7 @@ func TestTesteDoSetorComNomeGrande(t *testing.T) {
 		t.Fatal(err)
 	}
 	s := imp.todas()
-	if len(s) != 1 || !strings.HasPrefix(s[0], "COZ:") || !strings.Contains(s[0], "TESTE\nCOZINHA QUENTE\n") {
+	if len(s) != 1 || !strings.HasPrefix(s[0], "COZ:") || !strings.Contains(s[0], "TESTE") || !strings.Contains(s[0], "|        COZINHA QUENTE        |\n") {
 		t.Fatalf("teste: %q", s)
 	}
 }

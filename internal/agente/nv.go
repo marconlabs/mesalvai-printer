@@ -70,7 +70,14 @@ func ConteudoNVTeste(pontos int) ConteudoNV {
 	gravar := []byte{0x1b, '@', 0x1c, 'q', 1, byte(larg & 0xff), byte(larg >> 8), byte((alto / 8) & 0xff), byte((alto / 8) >> 8)}
 	gravar = append(gravar, img...)
 	imprimir := []byte{0x1b, '@', 0x1b, 'a', 1, 0x1c, 'p', 1, 0, '\n', 0x1c, 'p', 1, 0, '\n'}
-	imprimir = append(imprimir, []byte(fmt.Sprintf("ACELERAR IMPRESSAO (%d pontos)\nSairam 2 quadros iguais acima?\nSe sairam letras estranhas, responda NAO.\n", pontos))...)
+	// Mesmo desenho do papel de teste (faixa TESTE, caixa, data, filete): quem lê já conhece o papel.
+	cols := colunasDe(pontos / 8)
+	imprimir = append(imprimir, faixaPreta("TESTE", cols, true)...)
+	imprimir = append(imprimir, caixaVazada([]string{"ACELERAR IMPRESSAO", fmt.Sprintf("%d pontos", pontos)}, cols)...)
+	imprimir = append(imprimir, escCentro...)
+	imprimir = append(imprimir, []byte(time.Now().Format("02/01 15:04")+"\n")...)
+	imprimir = append(imprimir, escEsquerda...)
+	imprimir = append(imprimir, []byte("Sairam 2 quadros iguais acima?\nSe sairam letras estranhas, responda NAO.\n"+tracos(cols))...)
 	imprimir = append(imprimir, 0x1b, 'd', 4, 0x1d, 'V', 'B', 0)
 	sum := sha256.Sum256(gravar)
 	return ConteudoNV{Gravar: gravar, Imprimir: imprimir, Hash: hex.EncodeToString(sum[:8])}

@@ -13,7 +13,7 @@ Veio com o nome do setor grande e "SAIU NA RESERVA" no topo.
 ## Setor sem impressora saiu na frente com o nome no topo
 
 É de propósito: o setor (ex.: "Chapa") não tem impressora neste computador,
-então o papel sai na da Caixa/Frente com o NOME DO SETOR grande pra ninguém
+então o papel sai na da Caixa/Frente com o NOME DA ÁREA em faixa preta pra ninguém
 confundir. Pra sair no lugar certo: janela › **Setores** › escolha a
 impressora do setor (ou vincule o setor em outro computador no painel).
 A cozinha sem impressora sai na frente **sem** cabeçalho (igual à v1).
