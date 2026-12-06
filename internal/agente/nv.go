@@ -121,6 +121,32 @@ func (a *Agente) baixarNV(ctx context.Context, pontos int) (ConteudoNV, error) {
 	return ConteudoNV{Gravar: g, Imprimir: im, Hash: r.Hash}, nil
 }
 
+// nvConviteLocked (com a.mu preso): setores com impressora escolhida que nunca
+// responderam o teste da aceleração (sem entrada em config.Nv), sem pergunta em
+// aberto, e só com a fila vazia: no pico o convite não aparece. Só convida:
+// imprimir/gravar continua dependendo do toque em "Acelerar impressão (testar)".
+func (a *Agente) nvConviteLocked() []string {
+	c := a.cfg.Get()
+	if c.Chave == "" || a.fila.Tamanho() > 0 {
+		return nil
+	}
+	var out []string
+	for _, s := range c.Lista() {
+		nome := c.Setor(s.Key).Impressora
+		if nome == "" {
+			continue
+		}
+		if _, testada := c.Nv[nome]; testada {
+			continue
+		}
+		if _, perguntando := a.nvPend[s.Key]; perguntando {
+			continue
+		}
+		out = append(out, s.Key)
+	}
+	return out
+}
+
 func (a *Agente) nvPerguntas() []string {
 	var out []string
 	for k := range a.nvPend {

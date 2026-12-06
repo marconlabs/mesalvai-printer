@@ -166,3 +166,30 @@ func TestAcelerarUsaConteudoDoServidor(t *testing.T) {
 		t.Fatal("resposta ruim não pode ser usada")
 	}
 }
+
+func TestConviteAceleracaoSoForaDoPicoESoUmaVez(t *testing.T) {
+	srv := novoServidor(t)
+	imp := &impressoraFalsa{}
+	a, _ := rodar(t, srv, imp, func(c *config.Config) {
+		c.Setores = map[string]config.SetorLocal{"frente": {Impressora: "EPSON"}}
+	})
+	ctx := context.Background()
+	if c := a.Estado().NvConvite; len(c) != 1 || c[0] != "frente" {
+		t.Fatalf("impressora nunca testada, fila vazia: convida: %v", c)
+	}
+	if g, total := nvSaidas(imp); g != 0 || total != 0 {
+		t.Fatalf("convite não imprime nem grava nada: gravou=%d saidas=%d", g, total)
+	}
+	if err := a.AcelerarTestar(ctx, "frente"); err != nil {
+		t.Fatal(err)
+	}
+	if c := a.Estado().NvConvite; len(c) != 0 {
+		t.Fatalf("com pergunta em aberto não convida de novo: %v", c)
+	}
+	if err := a.AcelerarResponder(ctx, "frente", false); err != nil {
+		t.Fatal(err)
+	}
+	if c := a.Estado().NvConvite; len(c) != 0 {
+		t.Fatalf("já respondeu (até Não): nunca mais convida sozinho: %v", c)
+	}
+}

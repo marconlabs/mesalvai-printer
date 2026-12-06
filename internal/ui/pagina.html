@@ -164,6 +164,7 @@ function montarSetores(setores) {
       <div class="ipmudou hide"><b>O IP desta impressora pode ter mudado.</b> Roteador que reinicia troca o número. <button class="procurar-de-novo" type="button">Procurar de novo</button></div>
       <button class="teste"></button>
       <details class="acel"><summary>Acelerar impressão</summary>
+        <p class="nv-convite hide"><b>Quer imprimir mais rápido?</b> Faça o teste agora, que a fila está vazia: sai 1 papel e você confirma. Só uma vez por impressora.</p>
         <p class="dica">Grava o logo na memória da impressora uma vez, pra imprimir mais rápido. Só pelo botão; se sair lixo, responda Não.</p>
         <p class="nv-estado dica"></p>
         <button class="nv-testar" type="button">Acelerar impressão (testar)</button>
@@ -187,7 +188,11 @@ function montarSetores(setores) {
     box.append(div);
   }
 }
-function pintarNv(div, nv, perguntando) {
+function pintarNv(div, nv, perguntando, convite) {
+  const cv = div.querySelector('.nv-convite');
+  cv.classList.toggle('hide', !convite);
+  const det = div.querySelector('details.acel');
+  if (convite && !det.dataset.avisado) { det.open = true; det.dataset.avisado = '1'; }
   const t = div.querySelector('.nv-estado');
   t.textContent = perguntando ? 'Teste impresso: confira o papel.' : !nv ? 'Nunca testada.' : nv.ok ? 'Ligada: o logo sai da memória da impressora.' : 'Desligada (a imagem vai inteira em cada papel).';
   div.querySelector('.nv-pergunta').classList.toggle('hide', !perguntando);
@@ -295,7 +300,7 @@ async function tick() {
     }
     for (const s of setores) {
       const div = [...document.querySelectorAll('.setor')].find((x) => x.dataset.key === s.key);
-      if (div) { pintarSaude(div, (e.saude || {})[s.key]); pintarNv(div, ((e.saude || {})[s.key] || {}).nv, (e.nv_pergunta || []).includes(s.key)); }
+      if (div) { pintarSaude(div, (e.saude || {})[s.key]); pintarNv(div, ((e.saude || {})[s.key] || {}).nv, (e.nv_pergunta || []).includes(s.key), (e.nv_convite || []).includes(s.key)); }
     }
     montarPassos(e);
     const p = $('procurar'); p.disabled = !!e.procurando; p.textContent = e.procurando ? 'Procurando…' : 'Procurar impressoras';

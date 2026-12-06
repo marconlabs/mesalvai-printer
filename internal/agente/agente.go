@@ -49,6 +49,9 @@ type Estado struct {
 	Atualizacao Atualizacao `json:"atualizacao"`
 	// NvPergunta: setores esperando a resposta de "Saiu o logo certo?" (Acelerar impressão).
 	NvPergunta []string `json:"nv_pergunta,omitempty"`
+	// NvConvite: setores cuja impressora nunca foi testada na aceleração, com a fila vazia (fora
+	// do pico). A página só CONVIDA; nada imprime nem grava sem o toque da pessoa.
+	NvConvite []string `json:"nv_convite,omitempty"`
 }
 
 // Atualizacao é o resultado da última conferência de versão nova, pra página
@@ -193,7 +196,9 @@ func New(cfg *config.Store, f *fila.Fila, op Opcoes) *Agente {
 func (a *Agente) Estado() Estado {
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	return a.est
+	e := a.est
+	e.NvConvite = a.nvConviteLocked()
+	return e
 }
 
 // Ouvir registra quem quer saber de mudança de estado.
@@ -207,6 +212,7 @@ func (a *Agente) mudar(f func(*Estado)) {
 	a.mu.Lock()
 	f(&a.est)
 	a.est.NaFila = a.fila.Tamanho()
+	a.est.NvConvite = a.nvConviteLocked()
 	e := a.est
 	ouv := append([]func(Estado){}, a.ouvintes...)
 	a.mu.Unlock()
