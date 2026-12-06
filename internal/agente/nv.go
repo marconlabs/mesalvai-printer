@@ -1,11 +1,14 @@
 package agente
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
+	"encoding/base64"
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/marconlabs/mesalvai-printer/internal/config"
 	"github.com/marconlabs/mesalvai-printer/internal/fila"
@@ -80,11 +83,42 @@ type nvPendente struct {
 	Largura    int
 }
 
-func (a *Agente) conteudoNV(pontos int) ConteudoNV {
+// conteudoNV pega os bytes do teste: o servidor (GET /v1/agent/nv, só na hora
+// do botão) ou, se a rota não existe/falha, o teste mínimo em Go. O hash que
+// vale é o do servidor.
+func (a *Agente) conteudoNV(ctx context.Context, pontos int) ConteudoNV {
 	if a.op.ConteudoNV != nil {
-		return a.op.ConteudoNV(pontos)
+		return a.op.ConteudoNV(ctx, pontos)
+	}
+	if a.cfg.Get().Chave != "" {
+		cn, err := a.baixarNV(ctx, pontos)
+		if err == nil {
+			return cn
+		}
+		a.op.Log.Warn("aceleração: conteúdo do servidor indisponível, uso o teste mínimo", "erro", err)
 	}
 	return ConteudoNVTeste(pontos)
+}
+
+func (a *Agente) baixarNV(ctx context.Context, pontos int) (ConteudoNV, error) {
+	ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
+	defer cancel()
+	r, err := a.client().Nv(ctx, pontos)
+	if err != nil {
+		return ConteudoNV{}, err
+	}
+	g, err := base64.StdEncoding.DecodeString(r.GravarB64)
+	if err != nil {
+		return ConteudoNV{}, fmt.Errorf("gravar_b64: %w", err)
+	}
+	im, err := base64.StdEncoding.DecodeString(r.ImprimirB64)
+	if err != nil {
+		return ConteudoNV{}, fmt.Errorf("imprimir_b64: %w", err)
+	}
+	if r.Hash == "" || len(g) == 0 || len(g) > MaxBytesNV || !bytes.Contains(g, []byte{0x1c, 'q'}) || !bytes.Contains(im, []byte{0x1c, 'p'}) {
+		return ConteudoNV{}, errors.New("resposta sem FS q/FS p válidos")
+	}
+	return ConteudoNV{Gravar: g, Imprimir: im, Hash: r.Hash}, nil
 }
 
 func (a *Agente) nvPerguntas() []string {
@@ -106,7 +140,7 @@ func (a *Agente) AcelerarTestar(ctx context.Context, setor string) error {
 		return impressora.ErrSemImpressora
 	}
 	pontos := PontosDe(a.larguraDe(nome))
-	cn := a.conteudoNV(pontos)
+	cn := a.conteudoNV(ctx, pontos)
 	if len(cn.Gravar) == 0 || len(cn.Gravar) > MaxBytesNV {
 		return errors.New("a imagem da aceleração não cabe com segurança na memória da impressora")
 	}

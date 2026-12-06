@@ -31,15 +31,18 @@ type servidorFalso struct {
 	ackCorpo map[string]map[string]any
 	status   []map[string]any
 	// config: corpo de GET /printer-agent/config; configs: quantas buscas.
-	config   string
-	configs  int
-	eventos  chan string
-	jobs     chan map[string]any
-	streams  int
-	starts   int // quantos códigos de pareamento foram pedidos
-	derrubar chan struct{}
-	revogado bool
-	srv      *httptest.Server
+	config string
+	// nv: corpo de GET /v1/agent/nv (vazio = 404); nvPedidos: querystrings recebidas e auth.
+	nv        string
+	nvPedidos []string
+	configs   int
+	eventos   chan string
+	jobs      chan map[string]any
+	streams   int
+	starts    int // quantos códigos de pareamento foram pedidos
+	derrubar  chan struct{}
+	revogado  bool
+	srv       *httptest.Server
 }
 
 func novoServidor(t *testing.T) *servidorFalso {
@@ -110,6 +113,16 @@ func novoServidor(t *testing.T) *servidorFalso {
 		s.ackCorpo[r.PathValue("id")] = b
 		s.mu.Unlock()
 		w.WriteHeader(204)
+	})
+	mux.HandleFunc("GET /v1/agent/nv", func(w http.ResponseWriter, r *http.Request) {
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		s.nvPedidos = append(s.nvPedidos, r.URL.RawQuery+"|"+r.Header.Get("Authorization"))
+		if s.nv == "" {
+			http.NotFound(w, r)
+			return
+		}
+		_, _ = w.Write([]byte(s.nv))
 	})
 	mux.HandleFunc("GET /api/entregas/printer-agent/config", func(w http.ResponseWriter, r *http.Request) {
 		if !auth(r) {

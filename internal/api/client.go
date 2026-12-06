@@ -344,6 +344,28 @@ func (c *Client) Config(ctx context.Context) (ConfigAgente, error) {
 	return out, decode(res, &out)
 }
 
+// NvConteudo é a resposta de GET /v1/agent/nv?largura=384|576: os bytes que o
+// teste "Acelerar impressão" grava (FS q) e imprime (FS p). Hash = primeiros 16
+// caracteres do sha256 hex de `gravar`.
+type NvConteudo struct {
+	Hash        string `json:"hash"`
+	GravarB64   string `json:"gravar_b64"`
+	ImprimirB64 string `json:"imprimir_b64"`
+}
+
+// NvPath: rota do conteúdo NV. Só o teste do botão chama (nunca o fluxo de pedido).
+const NvPath = "/v1/agent/nv"
+
+// Nv baixa o conteúdo da imagem na memória pra largura em pontos (384 ou 576).
+func (c *Client) Nv(ctx context.Context, pontos int) (NvConteudo, error) {
+	var out NvConteudo
+	res, err := c.req(ctx, http.MethodGet, fmt.Sprintf("%s?largura=%d", NvPath, pontos), nil, true)
+	if err != nil {
+		return out, err
+	}
+	return out, decode(res, &out)
+}
+
 // Ack fecha o papel: status "impresso" ou "falhou".
 func (c *Client) Ack(ctx context.Context, jobID, status, erro string) error {
 	return c.AckCom(ctx, jobID, AckInfo{Status: status, Error: erro})

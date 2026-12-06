@@ -2,6 +2,7 @@ package agente
 
 import (
 	"context"
+	"encoding/base64"
 	"strings"
 	"testing"
 
@@ -61,7 +62,7 @@ func TestAcelerarGravaUmaVezPerguntaEGuarda(t *testing.T) {
 		t.Fatalf("não regrava com o mesmo hash: grava=%d total=%d", g, tot)
 	}
 	// Conteúdo mudou (hash novo): regrava.
-	a.op.ConteudoNV = func(p int) ConteudoNV {
+	a.op.ConteudoNV = func(_ context.Context, p int) ConteudoNV {
 		c := ConteudoNVTeste(p)
 		c.Gravar = append(c.Gravar, 0x00)
 		c.Hash = "novo"
@@ -122,5 +123,46 @@ func TestConteudoNVLarguras(t *testing.T) {
 	// FS q 1 xL xH yL yH: 72 bytes de largura, 4 de altura (32 pontos).
 	if cn.Gravar[2] != 0x1c || cn.Gravar[3] != 'q' || cn.Gravar[5] != 72 || cn.Gravar[7] != 4 || len(cn.Gravar) != 9+72*32 || len(cn.Gravar) > MaxBytesNV {
 		t.Fatalf("cabeçalho FS q: % x", cn.Gravar[:10])
+	}
+}
+
+func TestAcelerarUsaConteudoDoServidor(t *testing.T) {
+	srv := novoServidor(t)
+	gravar := append([]byte{0x1b, '@', 0x1c, 'q', 1, 1, 0, 1, 0}, make([]byte, 8)...)
+	imprimir := []byte{0x1b, '@', 0x1c, 'p', 1, 0, '\n', 0x1b, 'd', 3}
+	srv.nv = `{"hash":"abcdef0123456789","gravar_b64":"` + base64.StdEncoding.EncodeToString(gravar) + `","imprimir_b64":"` + base64.StdEncoding.EncodeToString(imprimir) + `"}`
+	imp := &impressoraFalsa{}
+	a, cfg := rodar(t, srv, imp, func(c *config.Config) {
+		c.Setores = map[string]config.SetorLocal{"frente": {Impressora: "EPSON", Reserva: ""}}
+	})
+	// Antes do botão o servidor nunca é chamado.
+	srv.mu.Lock()
+	antes := len(srv.nvPedidos)
+	srv.mu.Unlock()
+	if antes != 0 {
+		t.Fatal("conteúdo NV só é baixado no botão")
+	}
+	if err := a.AcelerarTestar(context.Background(), "frente"); err != nil {
+		t.Fatal(err)
+	}
+	srv.mu.Lock()
+	ped := append([]string(nil), srv.nvPedidos...)
+	srv.mu.Unlock()
+	if len(ped) != 1 || ped[0] != "largura=384|Bearer mpk_teste" {
+		t.Fatalf("pedido: %v", ped)
+	}
+	if g, _ := nvSaidas(imp); g != 1 {
+		t.Fatalf("grava o do servidor: %d", g)
+	}
+	_ = a.AcelerarResponder(context.Background(), "frente", true)
+	if nv := cfg.Get().Nv["EPSON"]; !nv.Ok || nv.Hash != "abcdef0123456789" {
+		t.Fatalf("guarda o hash do servidor: %+v", nv)
+	}
+	// Resposta inválida (sem FS q): cai no teste mínimo.
+	srv.mu.Lock()
+	srv.nv = `{"hash":"x","gravar_b64":"AAAA","imprimir_b64":"AAAA"}`
+	srv.mu.Unlock()
+	if cn := a.conteudoNV(context.Background(), 576); cn.Hash == "x" || len(cn.Gravar) == 0 {
+		t.Fatal("resposta ruim não pode ser usada")
 	}
 }
