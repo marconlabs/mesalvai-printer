@@ -62,7 +62,7 @@
 
   <section class="card" id="pareamento">
     <h2>Vincular à loja</h2>
-    <p>No painel, abra <b>Configurações › Este aparelho › Impressora › Computador de impressão</b> e digite estas letras:</p>
+    <p>No painel, abra <b>Configurações › Impressão</b> e digite estas letras:</p>
     <div class="codigo" id="codigo">······</div>
     <p class="contagem hide" id="contagem" role="timer"></p>
     <div class="cod-acoes">
@@ -95,8 +95,8 @@
   </section>
 
   <section class="card hide" id="impressoras">
-    <h2>Setores</h2>
-    <p class="dica">Cada setor da loja imprime numa impressora. A <b>reserva</b> (opcional) recebe o papel quando a principal falha, com o nome do setor grande no topo. Setor sem impressora sai na da frente, também com o nome no topo. Muda na hora, sem botão de salvar.</p>
+    <h2>Áreas</h2>
+    <p class="dica">Cada área da loja imprime numa impressora. A <b>reserva</b> (opcional) recebe o papel quando a principal falha, com o nome da área grande no topo. Área sem impressora sai na da frente, também com o nome no topo. Muda na hora, sem botão de salvar.</p>
     <div id="setores"></div>
     <div class="procurar">
       <button id="procurar">Procurar impressoras</button>
@@ -132,7 +132,7 @@
 const $ = (id) => document.getElementById(id);
 const post = (p, b) => fetch(p, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b ?? {}) }).then(async (r) => { if (!r.ok) throw new Error(await r.text()); });
 let estado = null, manuais = [], assinatura = '';
-const DICA = { frente: 'Comanda, conta e o que não tiver setor próprio.', cozinha: 'Sem impressora: sai na da frente.' };
+const DICA = { frente: 'Comanda, conta e o que não tiver área própria.', cozinha: 'Sem impressora: sai na da frente.' };
 function rotulo(i) { return i.rotulo ? `${i.rotulo} (${i.nome})` : i.nome; }
 function opcoes(sel, lista, atual, vazio) {
   if (document.activeElement === sel) return; // não mexe enquanto a pessoa escolhe
@@ -208,7 +208,7 @@ function pintarSaude(div, sh) {
   else if (sh.estado === 'sem_resposta' && sh.detalhe) t = sh.detalhe.charAt(0).toUpperCase() + sh.detalhe.slice(1);
   if (sh.na_reserva) t += ' · saindo na reserva';
   else if (!sh.imprime && sh.fora_ha_s) t += ` · há ${minutos(sh.fora_ha_s)}`;
-  if (sh.degradado) t += ' · o painel no navegador assumiu este setor';
+  if (sh.degradado) t += ' · o painel no navegador assumiu esta área';
   p.textContent = t; p.className = 'saude ' + cls;
   ip.classList.toggle('hide', !sh.ip_mudou);
 }
@@ -240,7 +240,7 @@ function montarPassos(e) {
     okSono ? 'Notebook: deixe na tomada e com a tampa aberta (fechar a tampa ainda suspende).' : (e.sem_sono_erro ? `O sistema não deixou: ${e.sem_sono_erro}. ` : '') + 'Ligue na tomada e, nas configurações de energia, escolha "nunca suspender".'));
   ul.append(passo(okImp, okImp ? 'Impressora da frente escolhida' : 'Escolha a impressora da frente',
     'Rede é a melhor: reserve o IP da impressora no roteador, senão ele pode mudar. USB: instale o driver do fabricante antes.'));
-  ul.append(passo(okTeste, okTeste ? 'Teste impresso em cada setor' : 'Imprima o teste de cada setor',
+  ul.append(passo(okTeste, okTeste ? 'Teste impresso em cada área' : 'Imprima o teste de cada área',
     okTeste ? '' : 'Sem o teste a loja fica com "falta o teste" no painel. A linha 1234567890 tem que chegar até a borda do papel.', okImp ? semTeste.map(botaoTeste) : []));
 }
 let expira = null;
@@ -311,7 +311,7 @@ $('rede').addEventListener('change', () => {
   if (!/^tcp:\/\//i.test(v)) v = 'tcp://' + v;
   if (!manuais.includes(v)) manuais.push(v);
   $('rede').value = ''; document.querySelectorAll('.setor select').forEach((s) => s.dataset.k = ''); tick();
-  $('procurar-msg').textContent = `${v} entrou na lista: escolha no setor.`;
+  $('procurar-msg').textContent = `${v} entrou na lista: escolha na área.`;
 });
 $('procurar').onclick = async () => {
   const p = $('procurar'); p.disabled = true; p.textContent = 'Procurando…';
@@ -319,7 +319,7 @@ $('procurar').onclick = async () => {
   try {
     const r = await fetch('/procurar', { method: 'POST' }); if (!r.ok) throw new Error(await r.text());
     const n = ((await r.json()).achadas || []).length;
-    $('procurar-msg').textContent = n ? `Achei ${n} impressora(s) de rede. Escolha no setor.` : 'Nenhuma impressora de rede respondeu na porta 9100. Confira se está ligada no mesmo Wi-Fi/cabo, ou digite o IP abaixo.';
+    $('procurar-msg').textContent = n ? `Achei ${n} impressora(s) de rede. Escolha na área.` : 'Nenhuma impressora de rede respondeu na porta 9100. Confira se está ligada no mesmo Wi-Fi/cabo, ou digite o IP abaixo.';
   } catch (e) { $('procurar-msg').textContent = 'Não deu pra procurar: ' + e.message; }
   tick();
 };

@@ -247,3 +247,5 @@ compila no runner macOS.
 - "Desligar aceleração" (botão que aparece quando está ligada): `nv.ok = false`, sem apagar a memória da impressora; o servidor volta a mandar a imagem.
 - Os bytes do teste vêm do servidor: na hora do botão (nunca no fluxo de pedido) o programa faz `GET /api/entregas/printer-agent/nv?largura=384|576` (mesma chave Bearer do computador) → `{hash, gravar_b64, imprimir_b64}`; `hash` = 16 primeiros caracteres do sha256 hex de `gravar`. `gravar` vai com FS q uma vez, `imprimir` (FS p) sai no teste, e o `hash` do servidor é o que fica em `nv`. Resposta sem FS q em `gravar`, sem FS p em `imprimir`, maior que 48 KB ou rota ausente (404/rede): o programa usa o teste mínimo em Go (`ConteudoNVTeste`) e avisa no log. O programa não duplica o desenho do logo.
 - Medir antes de ligar numa loja: `docs/processos/bench-impressao.md`.
+
+- **Janela (06/12/2026):** na tela do Printer o texto para a loja diz "Área" (antes "Setor"), igual ao painel; chaves internas (`setor`, `/setor`) não mudam. O pareamento aponta para Configurações › Impressão.
