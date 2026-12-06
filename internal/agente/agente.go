@@ -47,6 +47,8 @@ type Estado struct {
 	SemSonoErro string `json:"sem_sono_erro,omitempty"`
 	// Atualizacao: última conferência de versão nova (vazio = ainda não conferiu).
 	Atualizacao Atualizacao `json:"atualizacao"`
+	// NvPergunta: setores esperando a resposta de "Saiu o logo certo?" (Acelerar impressão).
+	NvPergunta []string `json:"nv_pergunta,omitempty"`
 }
 
 // Atualizacao é o resultado da última conferência de versão nova, pra página
@@ -87,6 +89,9 @@ type Opcoes struct {
 	Ler func(ctx context.Context, nome string) impressora.Leitura
 	// Largura: largura do papel (48/58/80) que o driver informa; 0 = não sabe.
 	Largura func(ctx context.Context, nome string) int
+	// ConteudoNV: o que o teste "Acelerar impressão" grava na memória da impressora
+	// (bytes vindos do servidor). nil = teste mínimo em Go (ConteudoNVTeste).
+	ConteudoNV func(pontos int) ConteudoNV
 	// SaudeCada: de quanto em quanto tempo relê as impressoras dos setores.
 	SaudeCada  time.Duration
 	BackoffMin time.Duration
@@ -128,7 +133,9 @@ type Agente struct {
 	// leituras: estado por impressora; foraDesde: setor → desde quando não imprime.
 	leituras  map[string]*leitura
 	foraDesde map[string]time.Time
-	agora     func() time.Time
+	// nvPend: setor → teste NV impresso que espera "saiu o logo certo?".
+	nvPend map[string]nvPendente
+	agora  func() time.Time
 }
 
 // New monta o agente.

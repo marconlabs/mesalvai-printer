@@ -1,14 +1,18 @@
 // mesalvai-bench mede quanto a impressora da loja demora com três jeitos de montar o mesmo papel:
 //
 //	A  texto nativo      (ESC/POS: texto dobrado, inverso, negrito; quase nenhum byte)
-//	B  híbrido           (topo e fecho em imagem ~4,5 KB; corpo em texto nativo)
-//	C  imagem inteira    (384 pontos x ~1100 linhas, com faixa preta grande)
+//	B  híbrido           (topo e fecho em imagem; corpo em texto nativo)
+//	C  imagem inteira    (largura inteira x ~1100 linhas, com faixa preta grande)
+//	D  híbrido na memória (como B, mas topo e fecho saem da memória da impressora com FS p;
+//	                       só roda se a impressora confirmar o teste de FS q, ver --nv)
+//
+// Largura do papel: --largura 48|58 (384 pontos) ou 80 (576 pontos). Guia: docs/processos/bench-impressao.md.
 //
 // Serve para decidir, com número, quanto do papel pode ser desenho sem atrasar o pico (docs/negocio.md,
 // "Identidade nos papéis"). Imprime papéis de teste na impressora escolhida: use com a loja avisada.
 //
 //	go run ./cmd/mesalvai-bench --impressora "tcp://192.168.0.50" --rodadas 3
-//	go run ./cmd/mesalvai-bench --impressora "Elgin i9" --nv          # também testa a imagem na memória (FS q)
+//	go run ./cmd/mesalvai-bench --impressora "Elgin i9" --largura 80 --nv   # testa FS q e, se saiu certo, mede a variante D
 //	go run ./cmd/mesalvai-bench --impressora "Elgin i9" --auto        # sem perguntar: mede só o tempo de envio
 //
 // Sem --auto, o programa pede um Enter quando o papel terminar de sair: o tempo total é o do relógio do operador.
@@ -108,24 +112,52 @@ func fim(b []byte) []byte {
 	return b
 }
 
-func variantes() map[string][]byte {
+// Alturas (em pontos, múltiplos de 8) do topo e do fecho em imagem.
+const (
+	altoTopo  = 96
+	altoFecho = 64
+)
+
+func variantes(pontos int) map[string][]byte {
 	a := corpoNativo([]byte{esc, '@'})
 	a = fim(a)
 
 	bh := []byte{esc, '@', esc, 'a', 1}
-	bh = append(bh, imagem(384, 90, 0)...) // M + raio + número em Heavy Italic
+	bh = append(bh, imagem(pontos, altoTopo, 0)...) // M + raio + número em Heavy Italic
 	bh = corpoNativo(bh)
 	bh = append(bh, esc, 'a', 1)
-	bh = append(bh, imagem(384, 60, 0)...) // raio + M + site no fecho
+	bh = append(bh, imagem(pontos, altoFecho, 0)...) // raio + M + site no fecho
 	bh = fim(bh)
 
 	c := []byte{esc, '@', esc, 'a', 1}
-	c = append(c, imagem(384, 1100, 260)...)
+	c = append(c, imagem(pontos, 1100, 260)...)
 	c = fim(c)
-	return map[string][]byte{"A texto nativo": a, "B híbrido": bh, "C imagem inteira": c}
+	return map[string][]byte{"A texto nativo": a, "B híbrido": bh, "C imagem inteira": c, "D híbrido FS p": hibridoNV()}
 }
 
-// testeNV grava um quadrado 64x64 na memória (FS q) e imprime 2 vezes (FS p). Pergunta se saiu.
+// hibridoNV é a variante D: igual à B, mas o topo e o fecho saem da memória (FS p 1 e FS p 2).
+// A gravação (gravarNV) é mandada UMA vez antes e não entra na medição.
+func hibridoNV() []byte {
+	d := []byte{esc, '@', esc, 'a', 1, fs, 'p', 1, 0}
+	d = corpoNativo(d)
+	d = append(d, esc, 'a', 1, fs, 'p', 2, 0)
+	return fim(d)
+}
+
+// gravarNV grava as 2 imagens (topo e fecho) na memória da impressora (FS q): gasta flash, rode uma vez só.
+func gravarNV(pontos int) []byte {
+	larg := pontos / 8
+	topo := imagem(pontos, altoTopo, 0)[8:] // tira o cabeçalho GS v 0: sobram só os pontos
+	fecho := imagem(pontos, altoFecho, 0)[8:]
+	b := []byte{esc, '@', fs, 'q', 2}
+	b = append(b, byte(larg&0xff), byte(larg>>8), byte((altoTopo/8)&0xff), byte((altoTopo/8)>>8))
+	b = append(b, topo...)
+	b = append(b, byte(larg&0xff), byte(larg>>8), byte((altoFecho/8)&0xff), byte((altoFecho/8)>>8))
+	b = append(b, fecho...)
+	return b
+}
+
+// testeNV grava um quadrado 64x64 na memória (FS q; x e y em bytes = pontos/8) e imprime 2 vezes (FS p).
 func testeNV() []byte {
 	const lado = 64
 	larg := lado / 8
@@ -139,7 +171,7 @@ func testeNV() []byte {
 			}
 		}
 	}
-	b := []byte{esc, '@', fs, 'q', 1, byte(larg & 0xff), byte(larg >> 8), byte(lado & 0xff), byte(lado >> 8)}
+	b := []byte{esc, '@', fs, 'q', 1, byte(larg & 0xff), byte(larg >> 8), byte((lado / 8) & 0xff), byte((lado / 8) >> 8)}
 	b = append(b, dados...)
 	b = append(b, esc, 'a', 1, fs, 'p', 1, 0, lf, fs, 'p', 1, 0, lf)
 	b = texto(b, "FS q / FS p: saiu 2 quadrados acima?")
@@ -167,18 +199,49 @@ func main() {
 	nome := flag.String("impressora", "", `nome da impressora ou "tcp://host[:9100]"`)
 	rodadas := flag.Int("rodadas", 3, "quantas vezes cada papel")
 	auto := flag.Bool("auto", false, "não pergunta o fim do papel; mede só o envio")
-	nv := flag.Bool("nv", false, "testa também a imagem na memória da impressora (FS q)")
+	nv := flag.Bool("nv", false, "testa a imagem na memória da impressora (FS q, grava na flash) e, se saiu certo, mede a variante D")
+	nvOk := flag.Bool("nv-ok", false, "com --nv e --auto: já sei que esta impressora aceita FS q (não pergunta)")
+	largura := flag.Int("largura", 58, "largura do papel em mm: 48, 58 (384 pontos) ou 80 (576 pontos)")
 	saida := flag.String("saida", "bench-impressao.json", "arquivo com o resultado")
 	flag.Parse()
 	if *nome == "" {
 		fmt.Fprintln(os.Stderr, "informe --impressora")
 		os.Exit(2)
 	}
+	if *largura != 48 && *largura != 58 && *largura != 80 {
+		fmt.Fprintln(os.Stderr, "--largura: 48, 58 ou 80")
+		os.Exit(2)
+	}
+	pontos := 384
+	if *largura == 80 {
+		pontos = 576
+	}
 	ctx := context.Background()
 	ent := bufio.NewReader(os.Stdin)
 	var tudo []resultado
-	vs := variantes()
+	vs := variantes(pontos)
 	ordem := []string{"A texto nativo", "B híbrido", "C imagem inteira"}
+	if *nv {
+		fmt.Printf("\n== FS q / FS p (%d pontos): grava na flash da impressora\n", pontos)
+		if err := impressora.Imprimir(ctx, *nome, testeNV()); err != nil {
+			fmt.Fprintln(os.Stderr, "erro:", err)
+			os.Exit(1)
+		}
+		saiu := *auto && *nvOk
+		if !*auto {
+			fmt.Print("  saíram 2 quadrados iguais acima do texto, sem letras estranhas? (s/n) ")
+			resp, _ := ent.ReadString('\n')
+			saiu = len(resp) > 0 && (resp[0] == 's' || resp[0] == 'S')
+		}
+		fmt.Printf("  memória da impressora (FS q): %v\n", map[bool]string{true: "FUNCIONA", false: "não confirmado (variante D não roda)"}[saiu])
+		if saiu {
+			if err := impressora.Imprimir(ctx, *nome, gravarNV(pontos)); err != nil {
+				fmt.Fprintln(os.Stderr, "erro:", err)
+				os.Exit(1)
+			}
+			ordem = append(ordem, "D híbrido FS p")
+		}
+	}
 	for _, nomeV := range ordem {
 		dados := vs[nomeV]
 		r := resultado{Variante: nomeV, Bytes: len(dados)}
@@ -201,16 +264,6 @@ func main() {
 			}
 		}
 		tudo = append(tudo, r)
-	}
-	if *nv {
-		fmt.Println("\n== FS q / FS p")
-		if err := impressora.Imprimir(ctx, *nome, testeNV()); err != nil {
-			fmt.Fprintln(os.Stderr, "erro:", err)
-			os.Exit(1)
-		}
-		fmt.Print("  saíram 2 quadrados iguais acima do texto? (s/n) ")
-		resp, _ := ent.ReadString('\n')
-		fmt.Printf("  memória da impressora (FS q): %s", resp)
 	}
 	fmt.Println("\nResumo (mediana):")
 	for _, r := range tudo {

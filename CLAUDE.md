@@ -34,6 +34,8 @@ Release (local, num Mac, sem Actions): `scripts/release.sh vX.Y.Z` → `.exe`, `
 | `internal/ui` | página local (`127.0.0.1`) + bandeja |
 | `internal/autostart`, `internal/update`, `internal/logs`, `internal/config` | abrir com o sistema, auto-update (sha256; `Verificar` devolve o resultado que vai pro log e pra janela), log, config |
 | `internal/instalar` | "Guardar o programa em uma pasta fixa?" (1ª abertura) |
+| `internal/agente/nv.go` | "Acelerar impressão": imagem na memória da impressora (FS q/FS p), estado `nv` por impressora |
+| `cmd/mesalvai-bench` | mede tempo de impressão A/B/C/D (`docs/processos/bench-impressao.md`) |
 | `internal/impressora/largura*.go` | largura do papel que o driver informa (58/80) → `largura_detectada` |
 
 ## Docs

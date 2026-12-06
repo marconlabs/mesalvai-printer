@@ -45,6 +45,9 @@ type Config struct {
 	// Testes: chave do setor → quando saiu o último "Imprimir teste" daqui
 	// (RFC 3339). Computador sem teste fica com "falta o teste" no painel (P5).
 	Testes map[string]string `json:"testes,omitempty"`
+	// Nv: impressora (nome) → resultado do "Acelerar impressão" (imagem na memória
+	// da impressora, FS q/FS p). Ausente = nunca testou. Só o botão mexe aqui.
+	Nv map[string]Nv `json:"nv,omitempty"`
 	// PastaFixa: resposta à pergunta "Guardar o programa em uma pasta fixa?"
 	// ("" = ainda não perguntou, "guardada" ou "recusada").
 	PastaFixa      string `json:"pasta_fixa,omitempty"`
@@ -52,6 +55,15 @@ type Config struct {
 	AutoUpdate     bool   `json:"auto_update"`
 	PortaUI        int    `json:"porta_ui,omitempty"`
 	AbrirAoIniciar bool   `json:"abrir_ao_iniciar"`
+}
+
+// Nv é o resultado do teste da imagem na memória da impressora. Ok=true só
+// depois que a pessoa respondeu "saiu o logo certo". Hash é o do conteúdo
+// gravado (só regrava quando muda: a flash tem desgaste); Largura em pontos.
+type Nv struct {
+	Ok      bool   `json:"ok"`
+	Hash    string `json:"hash,omitempty"`
+	Largura int    `json:"largura,omitempty"`
 }
 
 // SetorLocal é o vínculo de um setor neste computador.
@@ -261,6 +273,7 @@ func (s *Store) Get() Config {
 	c.SetoresLista = append([]SetorInfo(nil), s.c.SetoresLista...)
 	c.Rede = append([]RedeAchada(nil), s.c.Rede...)
 	c.Testes = copiarTestes(s.c.Testes)
+	c.Nv = copiarNv(s.c.Nv)
 	return c
 }
 
@@ -276,6 +289,7 @@ func (s *Store) Update(f func(*Config)) error {
 		c.Setores[k] = v
 	}
 	c.Testes = copiarTestes(s.c.Testes)
+	c.Nv = copiarNv(s.c.Nv)
 	f(&c)
 	migrar(&antes, &c)
 	s.c = c
@@ -299,6 +313,17 @@ func copiarTestes(m map[string]string) map[string]string {
 		return nil
 	}
 	out := make(map[string]string, len(m))
+	for k, v := range m {
+		out[k] = v
+	}
+	return out
+}
+
+func copiarNv(m map[string]Nv) map[string]Nv {
+	if m == nil {
+		return nil
+	}
+	out := make(map[string]Nv, len(m))
 	for k, v := range m {
 		out[k] = v
 	}

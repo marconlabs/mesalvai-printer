@@ -162,7 +162,14 @@ function montarSetores(setores) {
       <div><label for="${id}-r">Reserva (opcional)</label><select id="${id}-r" class="res"></select></div></div>
       <p class="saude hide" role="status"></p>
       <div class="ipmudou hide"><b>O IP desta impressora pode ter mudado.</b> Roteador que reinicia troca o número. <button class="procurar-de-novo" type="button">Procurar de novo</button></div>
-      <button class="teste"></button>`;
+      <button class="teste"></button>
+      <details class="acel"><summary>Acelerar impressão</summary>
+        <p class="dica">Grava o logo na memória da impressora uma vez, pra imprimir mais rápido. Só pelo botão; se sair lixo, responda Não.</p>
+        <p class="nv-estado dica"></p>
+        <button class="nv-testar" type="button">Acelerar impressão (testar)</button>
+        <button class="nv-desligar hide" type="button">Desligar aceleração</button>
+        <div class="nv-pergunta hide"><b>Saiu o logo certo?</b> <button class="nv-sim" type="button">Sim</button> <button class="nv-nao" type="button">Não</button></div>
+      </details>`;
     div.querySelector('.setor-nome').textContent = nome;
     div.querySelector('.dica').textContent = DICA[s.key] || (s.tipo === 'praca' ? 'Praça do salão' : '');
     div.querySelector('.teste').textContent = 'Teste ' + nome.toUpperCase();
@@ -172,8 +179,19 @@ function montarSetores(setores) {
     div.querySelector('.imp').onchange = salvar; div.querySelector('.res').onchange = salvar;
     div.querySelector('.teste').onclick = (ev) => { const b = ev.currentTarget; b.disabled = true;
       post('/teste', { setor: s.key }).then(() => aviso(true, `Teste ${nome.toUpperCase()} enviado: confira o papel.`)).catch((e) => aviso(false, `Teste ${nome.toUpperCase()} não saiu: ${e.message}`)).finally(() => b.disabled = false); };
+    const acel = (acao) => post('/acelerar', { setor: s.key, acao }).then(() => tick()).catch((e) => aviso(false, 'Aceleração: ' + e.message));
+    div.querySelector('.nv-testar').onclick = (ev) => { const b = ev.currentTarget; b.disabled = true; acel('testar').finally(() => b.disabled = false); };
+    div.querySelector('.nv-desligar').onclick = () => acel('desligar');
+    div.querySelector('.nv-sim').onclick = () => acel('sim');
+    div.querySelector('.nv-nao').onclick = () => acel('nao');
     box.append(div);
   }
+}
+function pintarNv(div, nv, perguntando) {
+  const t = div.querySelector('.nv-estado');
+  t.textContent = perguntando ? 'Teste impresso: confira o papel.' : !nv ? 'Nunca testada.' : nv.ok ? 'Ligada: o logo sai da memória da impressora.' : 'Desligada (a imagem vai inteira em cada papel).';
+  div.querySelector('.nv-pergunta').classList.toggle('hide', !perguntando);
+  div.querySelector('.nv-desligar').classList.toggle('hide', !(nv && nv.ok));
 }
 const SITUACAO = { pronta: 'Pronta', sem_papel: 'Sem papel', tampa_aberta: 'Tampa aberta', sem_resposta: 'Não responde' };
 function minutos(s) { return s < 60 ? `${s} s` : `${Math.round(s / 60)} min`; }
@@ -277,7 +295,7 @@ async function tick() {
     }
     for (const s of setores) {
       const div = [...document.querySelectorAll('.setor')].find((x) => x.dataset.key === s.key);
-      if (div) pintarSaude(div, (e.saude || {})[s.key]);
+      if (div) { pintarSaude(div, (e.saude || {})[s.key]); pintarNv(div, ((e.saude || {})[s.key] || {}).nv, (e.nv_pergunta || []).includes(s.key)); }
     }
     montarPassos(e);
     const p = $('procurar'); p.disabled = !!e.procurando; p.textContent = e.procurando ? 'Procurando…' : 'Procurar impressoras';

@@ -112,6 +112,35 @@ func (w *Web) Servir(ctx context.Context) (string, error) {
 		}
 		rw.WriteHeader(204)
 	})
+	// "Acelerar impressão": só por botão. testar → pergunta → responder; desligar.
+	mux.HandleFunc("POST /acelerar", func(rw http.ResponseWriter, r *http.Request) {
+		var b struct {
+			Setor string
+			Acao  string // testar | sim | nao | desligar
+		}
+		_ = json.NewDecoder(r.Body).Decode(&b)
+		setor := strings.TrimSpace(b.Setor)
+		if setor == "" {
+			setor = "frente"
+		}
+		var err error
+		switch b.Acao {
+		case "testar":
+			err = w.Agente.AcelerarTestar(r.Context(), setor)
+		case "sim", "nao":
+			err = w.Agente.AcelerarResponder(r.Context(), setor, b.Acao == "sim")
+		case "desligar":
+			err = w.Agente.AcelerarDesligar(r.Context(), setor)
+		default:
+			http.Error(rw, "ação desconhecida", 400)
+			return
+		}
+		if err != nil {
+			http.Error(rw, err.Error(), 500)
+			return
+		}
+		rw.WriteHeader(204)
+	})
 	// Procurar impressoras de rede (porta 9100) — só quando a pessoa pede.
 	mux.HandleFunc("POST /procurar", func(rw http.ResponseWriter, r *http.Request) {
 		achou, err := w.Agente.Procurar(r.Context())

@@ -236,3 +236,13 @@ compila no runner macOS.
 ## Papel em dobro e papel velho (22/11/2026)
 - **Ack idempotente:** quando um papel sai, o programa grava o rastro (30 min) em `fila/impressos/` ANTES de avisar o servidor. Se a rede cair e o servidor reenviar o mesmo papel, ele é ignorado (não sai em dobro). O ack que não chegou é reenviado a cada passada da fila (a cada 15 s) até o servidor receber; rastro sem ack some após 24 h.
 - **Validade de 90 min:** papel que esperou mais que isso na fila (impressora fora, computador desligado) não sai mais; fecha como `falhou` ("expirado") e a bandeja avisa "Papel não impresso". O operador reimprime pelo painel se ainda quiser. Opção `Validade` do agente.
+
+## Acelerar impressão (imagem na memória da impressora, 06/12/2026)
+- O logo e o topo do papel ficam gravados na memória da impressora (ESC/POS `FS q`) e saem com 4 bytes (`FS p`) em vez de milhares de bytes de imagem. Larguras: 48/58 mm = 384 pontos, 80 mm = 576 pontos (a largura detectada da impressora; sem ela, 384).
+- **Só por botão.** Na janela, em cada setor: "Acelerar impressão". O fluxo normal de pedido nunca grava na memória (tem teste que reprova).
+- Passo a passo: o botão grava as imagens (só se esta impressora ainda não gravou este conteúdo) e imprime o papel de teste com `FS p`; a janela pergunta "Saiu o logo certo?". **Sim** → `config.json` guarda `nv: {ok: true, hash, largura}` por impressora (chave = nome da impressora). **Não** → `nv.ok = false` e o programa nunca mais tenta sozinho (só pelo botão de novo).
+- A flash tem desgaste: grava **uma vez** por impressora e só regrava quando o `hash` do conteúdo muda. Repetir o botão com o mesmo conteúdo só imprime (`FS p`). Teto de 48 KB por gravação.
+- Relatório ao servidor: `saude.<setor>.nv` = `{ok, hash, largura}` no `POST /printer-agent/status`; ausente = nunca testado. O servidor só usa `FS p` com `ok: true` e o mesmo `hash` do conteúdo que ele mandou gravar; sem isso manda imagem inteira, como antes.
+- "Desligar aceleração" (botão que aparece quando está ligada): `nv.ok = false`, sem apagar a memória da impressora; o servidor volta a mandar a imagem.
+- Os bytes do teste: por ora o mínimo em Go (`ConteudoNVTeste`, quadro do tamanho do papel). O desenho real (logo) vem do servidor (`bytesGravarNv`/`bytesTesteNv`, `ConteudoNV` em `Opcoes`) quando a API entregar; o programa não duplica o desenho.
+- Medir antes de ligar numa loja: `docs/processos/bench-impressao.md`.

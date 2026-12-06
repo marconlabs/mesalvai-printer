@@ -207,6 +207,9 @@ func (a *Agente) recalcularSaude() (mudou, fora bool) {
 		}
 		sh.TesteEm = teste
 		sh.LarguraDetectada = a.larguraDe(principal)
+		if nv, ok := c.Nv[principal]; ok {
+			sh.Nv = &api.Nv{Ok: nv.Ok, Hash: nv.Hash, Largura: nv.Largura}
+		}
 		a.mu.Lock()
 		if sh.Imprime {
 			delete(a.foraDesde, s.Key)

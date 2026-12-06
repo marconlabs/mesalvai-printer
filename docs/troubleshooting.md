@@ -178,3 +178,9 @@ continua sem sugestão (não tem driver).
 ## Papel não saiu: "Papel não impresso" / saiu uma vez só
 - "Papel não impresso … esperou mais de 90 min": a impressora ou o computador ficou fora por mais de 90 min; reimprima pelo painel.
 - Papel reenviado pelo servidor e não saiu de novo: esperado, ele já tinha saído há menos de 30 min (log `papel repetido ignorado`). Ack atrasado aparece como `ack pendente` e depois `ack reenviado`.
+
+## "Acelerar impressão" saiu letra estranha ou nada
+- **Sintoma:** depois do botão saiu uma sequência de letras/símbolos (a impressora não entende `FS q`) ou saiu o papel em branco/cortado.
+- **Causa:** modelo sem imagem na memória (ou com memória cheia/zerada). Os bytes viraram texto.
+- **Correção:** na pergunta "Saiu o logo certo?" responda **Não**: a aceleração fica desligada e o programa não tenta mais sozinho. Já estava ligada e começou a dar problema (trocou a impressora por outro modelo, impressora reiniciada de fábrica)? Abra o setor, "Acelerar impressão" → **Desligar aceleração**; o servidor volta a mandar a imagem inteira em cada papel. Para testar de novo depois, "Acelerar impressão (testar)". Impressora trocada no setor: o `nv` é por nome de impressora, então a nova começa "nunca testada".
+- **Papel sai, mas o logo é outro:** o conteúdo mudou e a memória ainda tem o antigo. Apertar "Acelerar impressão (testar)" regrava (hash novo) e pergunta de novo.

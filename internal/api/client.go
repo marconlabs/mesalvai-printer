@@ -142,6 +142,17 @@ type SaudeSetor struct {
 	// impressora informa; 0/ausente = o driver não disse (impressora de rede
 	// nunca diz). É só sugestão: quem decide a largura é a pessoa, no teste.
 	LarguraDetectada int `json:"largura_detectada,omitempty"`
+	// Nv: resultado do "Acelerar impressão" (imagem na memória da impressora,
+	// FS q/FS p) na impressora deste setor. Ausente = nunca testado. Só `ok:true`
+	// autoriza o servidor a mandar FS p; `hash` é o do conteúdo gravado.
+	Nv *Nv `json:"nv,omitempty"`
+}
+
+// Nv é o resultado do teste da memória da impressora (ver SaudeSetor.Nv).
+type Nv struct {
+	Ok      bool   `json:"ok"`
+	Hash    string `json:"hash,omitempty"`
+	Largura int    `json:"largura,omitempty"` // pontos: 384 (48/58 mm) ou 576 (80 mm)
 }
 
 // LarguraSetor é a largura sugerida de um setor (48/58/80; fonte "driver").
